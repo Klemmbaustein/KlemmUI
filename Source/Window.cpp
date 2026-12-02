@@ -44,6 +44,7 @@ void* kui::Window::GetPlatformHandle() const
 
 kui::Window::Window(std::string Name, WindowFlag Flags, Vec2ui WindowPos, Vec2ui WindowSize, render::RenderBackend* Backend)
 {
+	bool UseDefaultSize = false;
 	if (WindowSize == SIZE_DEFAULT)
 	{
 #ifdef KLEMMUI_WEB_BUILD
@@ -51,6 +52,7 @@ kui::Window::Window(std::string Name, WindowFlag Flags, Vec2ui WindowPos, Vec2ui
 #else
 		WindowSize = Vec2f(systemWM::GetScreenSize()) * 0.6f;
 #endif
+		UseDefaultSize = true;
 	}
 
 	if (WindowPos == POSITION_CENTERED)
@@ -65,7 +67,7 @@ kui::Window::Window(std::string Name, WindowFlag Flags, Vec2ui WindowPos, Vec2ui
 		WindowSize,
 		WindowPos,
 		Name,
-		Flags);
+		Flags | (UseDefaultSize ? WindowFlag::IgnoreDPI : WindowFlag(0)));
 	CurrentWindowFlags = Flags;
 	DPI = IgnoreDPI ? 1.0f : systemWM::GetDPIScale(static_cast<systemWM::SysWindow*>(SysWindowPtr));
 

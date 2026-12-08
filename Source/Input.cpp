@@ -3,6 +3,7 @@
 #include "SystemWM/SystemWM.h"
 #include <kui/UI/UIBox.h>
 #include <kui/UI/UIScrollBox.h>
+#include "Internal/MathHelpers.h"
 #include <map>
 #include <iostream>
 using namespace kui;
@@ -229,7 +230,10 @@ void kui::InputManager::UpdateCursorPosition()
 
 void InputManager::Poll()
 {
-	MoveMouseWheel(ScrollAmount);
+	if (ScrollAmount)
+	{
+		MoveMouseWheel(ScrollAmount);
+	}
 	ScrollAmount = 0;
 	IsLMBClicked = false;
 	IsRMBClicked = false;
@@ -260,15 +264,66 @@ void InputManager::Poll()
 
 void kui::InputManager::MoveMouseWheel(int Amount)
 {
-	while (Amount)
-	{
-		for (ScrollObject* s : ScrollObject::GetAllScrollObjects())
+	ScrollObject* TopScrollObject = nullptr;
+
+	bool Horizontal = IsKeyDown(Key::SHIFT);
+
+	std::function<bool(ScrollObject*, ScrollObject*)> IsChildOf;
+	IsChildOf = [&IsChildOf](ScrollObject* Obj, ScrollObject* Parent) {
+		if (Obj->Parent)
 		{
-			if (Amount < 0)
-				s->ScrollUp(!IsKeyDown(Key::SHIFT));
-			else
-				s->ScrollDown(!IsKeyDown(Key::SHIFT));
+			if (Parent == Obj->Parent)
+			{
+				return true;
+			}
+			return IsChildOf(Obj->Parent, Parent);
 		}
+		return false;
+	};
+
+	for (ScrollObject* s : ScrollObject::GetAllScrollObjects())
+	{
+		auto pos = s->GetPosition();
+		auto scl = s->GetScale() - pos;
+
+		if (!s->Active || !internal::math::IsPointIn2DBox(pos + scl, pos,
+			ParentWindow->Input.MousePosition))
+		{
+			continue;
+		}
+		if (Amount > 0)
+		{
+			if (Horizontal ? (s->Scrolled.X == 0) : (s->Scrolled.Y == 0))
+			{
+				continue;
+			}
+		}
+		else if (Horizontal ? s->Scrolled.X == s->MaxScroll.X : s->Scrolled.Y == s->MaxScroll.Y)
+		{
+			continue;
+		}
+
+		if (!TopScrollObject)
+		{
+			TopScrollObject = s;
+		}
+		else if (IsChildOf(s, TopScrollObject))
+		{
+			TopScrollObject = s;
+		}
+	}
+
+	while (TopScrollObject && Amount)
+	{
+		if (Amount < 0)
+			TopScrollObject->ScrollUp(!Horizontal);
+		else
+			TopScrollObject->ScrollDown(!Horizontal);
+
+		auto scl = TopScrollObject->GetScale();
+		auto pos = TopScrollObject->GetPosition();
+
+
 		if (Amount < 0)
 			Amount++;
 		else

@@ -5,7 +5,9 @@ module;
 #include <kui/UI/UITextEditor.h>
 #include <kui/UI/TextEditor.h>
 #include <kui/UI/TextEditorHighlight.h>
+#include <kui/UI/UIStackBox.h>
 #include <kui/Platform.h>
+#include <kui/LibraryContext.h>
 #include <kui/UI/FileEditorProvider.h>
 
 export module kui;
@@ -58,6 +60,7 @@ export namespace kui
 	using kui::UITextField;
 	using kui::TextSegment;
 	using kui::UISpinner;
+	using kui::UIStackBox;
 
 	using kui::Vec3;
 	using kui::Vec2;
@@ -102,6 +105,10 @@ export namespace kui
 	using kui::FileEditorProvider;
 	using kui::EditorKeyword;
 #endif
+
+	using kui::UIContext;
+	using kui::UIContextRef;
+	using kui::UIThreadContext;
 }
 
 export kui::UISize operator""_px(unsigned long long px)
